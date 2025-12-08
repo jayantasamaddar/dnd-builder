@@ -1,5 +1,10 @@
 import React from "react";
-import { useForm, Controller, UseFormReturn } from "react-hook-form";
+import {
+  useForm,
+  Controller,
+  UseFormReturn,
+  useController,
+} from "react-hook-form";
 import z, {
   ZodArray,
   ZodBoolean,
@@ -41,6 +46,7 @@ import type {
   FieldPropsByKindMap,
   FieldName,
   FieldKindMap,
+  FieldRendererFn,
 } from "./types";
 import {
   defaultWidgetsRegistry,
@@ -54,6 +60,7 @@ import {
   getError,
   evaluateShowIf,
 } from "./helpers";
+import { PrimitiveArrayEditor } from "./widgets/components/PrimitiveArrayEditor";
 
 type Primitive =
   | ZodString
@@ -262,6 +269,19 @@ export const FormBuilder = <
     const renderer =
       props.fieldRenderers?.[f.name] ||
       (!Boolean(Widget) && props.kindRenderers?.[f.kind]);
+
+    // -----------------------------------------------------------------------
+    // HANDLE ARRAYS BEFORE THE DEFAULT Controller PATH
+    // -----------------------------------------------------------------------
+    if (f.kind === "array") {
+      return <PrimitiveArrayEditor key={f.name} field={f} form={form} />;
+      // precedence: 1) fieldRenderer 2) widget (array widget) 3) array editors (primitive/object) 4) fallback (primitive editor)
+      if (renderer) {
+        // fieldRenderer expects controlProps signature — we need to synthesize controlProps for the whole array
+        // use useController to get accessors. We'll render via a small wrapper component so hooks aren't conditional in the top-level function.
+        return <PrimitiveArrayEditor key={f.name} field={f} form={form} />;
+      }
+    }
 
     return (
       <Controller
@@ -558,4 +578,29 @@ function defaultInputFor(
         />
       );
   }
+}
+
+function ArrayFieldRendererWrap({
+  field,
+  form,
+  renderer,
+}: {
+  field: FieldDef;
+  form: UseFormReturn<any>;
+  renderer: FieldRendererFn<typeof field, any>;
+}) {
+  const { control } = form;
+  const { field: vf } = useController({ name: field.name as any, control });
+  const error = getError(form.formState.errors, field.name);
+  const controlProps = {
+    value: vf.value,
+    onChange: (v: any) => vf.onChange(v),
+    onBlur: vf.onBlur,
+    name: vf.name,
+  };
+  return (
+    <FieldWrapper field={field} error={error}>
+      {renderer({ field, controlProps, error })}
+    </FieldWrapper>
+  );
 }

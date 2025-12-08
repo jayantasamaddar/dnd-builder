@@ -37,6 +37,17 @@ export type FieldDef<R extends WidgetRegistry = typeof defaultWidgetsRegistry> =
     disabled?: boolean;
     readOnly?: boolean;
     hidden?: boolean;
+
+    // ----- array-specific metadata -----
+    // itemKind describes the type of each array element (primitive | object | array | enum | unknown)
+    itemKind?: FieldKind;
+    // original zod for item (useful for validation/enum extraction)
+    itemZod?: ZodTypeAny;
+    // when itemKind === "object" this contains child field defs (child.name are raw child keys, not dotted)
+    itemFields?: FieldDef<R>[];
+    // optional hint for UI initial values / min items
+    minItems?: number;
+
     // For enums
     options?: { label: string; value: string }[];
     // For replacing defaultInputs
@@ -310,11 +321,11 @@ export type FieldRendererProps<
   error?: string;
 };
 
-type KindRendererFn<K extends FieldKind> = (
+export type KindRendererFn<K extends FieldKind> = (
   p: KindRendererProps<K>
 ) => React.ReactNode;
 
-type FieldRendererFn<
+export type FieldRendererFn<
   TValues extends Record<string, any>,
   K extends keyof TValues
 > = (p: FieldRendererProps<TValues, K>) => React.ReactNode;

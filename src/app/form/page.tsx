@@ -27,6 +27,7 @@ const sampleSchema = z.object({
   sample_status: z.enum(sampleStatus),
   archived: z.boolean().describe("This sample will be archived"),
   consent: z.boolean().describe("Patient consent to send sample for research"),
+  nominees: z.array(z.string()),
   organization_id: z.string().uuid("Invalid Organization ID"),
   branch_id: z.string().uuid("Invalid Branch ID"),
   // test_object: z.object({
@@ -141,6 +142,7 @@ export default function NewSamplePage() {
           archived: false,
           organization_id: "8b735d02-6ec7-4700-a27d-ceec056c983f",
           branch_id: "75b218c1-7180-4cd6-b9a2-b100a08786e7",
+          nominees: [],
         }}
         fieldProps={{
           organization_id: {
@@ -234,6 +236,7 @@ export default function NewSamplePage() {
             ...data,
             patient_id: data.patient,
             patient: undefined,
+            nominees: data.nominees.filter((d) => d !== ""),
           };
           alert(JSON.stringify(parsedData, null, 2));
         }}
